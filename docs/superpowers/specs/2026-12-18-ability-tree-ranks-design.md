@@ -49,12 +49,12 @@ The tree costs 36 Sigils and a player can fill it in one session, so it stops be
 | Field Rations | hero +50 / +75 / +100% XP |
 | Quick Study | hero cooldown 30 / 38 / 45% shorter |
 | Living Legend | hero +1 / +2 / +3 damage, +15 / +20 / +25% range |
-| Hall of Fame | hero 40 / 50 / 60% cheaper, deploys at level 5 / 6 / 7 |
+| Hall of Fame | hero 40 / 50 / 60% cheaper, deploys 2 / 3 / 4 levels higher (on top of Mentorship, so 5 at rank I as before, up to 9) |
 
 ### Masteries
 - Quartermaster — **Motherlode:** every fifth wave pays double.
 - Engineer — **Perfect Calibration:** all defences deal 10% more damage.
-- Warden — **Last Stand:** below 25% integrity, troops recharge twice as fast.
+- Warden — **Last Stand:** below 25% integrity (always in Unforgiving), troops recharge twice as fast.
 - Lorekeeper — **Legend's Echo:** the hero's ability fires a second, half-strength time.
 
 ## Left to the builder

@@ -27,7 +27,7 @@ T.model = async () => {
   ok(r.per && r.per + '' === '50,50,50,50' && r.total === 200 && r.free === r.tot - 200, 'costs: 50 per branch, 200 total: ' + JSON.stringify(r));
   // effects at full tree
   r = await p.evaluate(() => { const o = {};
-    o.cm = costMult(); o.tcd = troopCd({cd: 100}); o.tp = troopPow(); o.hl = heroStartLvl(); o.hc = heroCost() / (Math.round(HEROES.marlo.cost * .84 * .4 / 5) * 5);
+    o.cm = costMult(); o.tcd = troopCd({cd: 100}); o.tp = troopPow(); o.hl = heroStartLvl() - 2; o.hc = heroCost() / (Math.round(HEROES.marlo.cost * .84 * .4 / 5) * 5);
     o.hab = heroAbCd({hero: 'marlo'}) / HEROES.marlo.ab.cd;
     newGame(3, {mode: 'delve'}); closeModal(); o.gold = G.gold; o.lives = G.lives; o.sw = G.secondWind;
     G.gold = 1e6; tryPlace('pick', 300, 300); let t = G.towers[0]; if (!t) { for (let x = 60; x < 900 && !G.towers.length; x += 40) for (let y = 60; y < 560 && !G.towers.length; y += 40) tryPlace('pick', x, y); t = G.towers[0]; }
@@ -65,6 +65,14 @@ T.model = async () => {
   ok(near(r.xp, 20), 'Field Rations III: hero XP x2: ' + r.xp);
   r = await p.evaluate(() => PCAL(10, {owner: {type: 'pick'}}) / 10 + ',' + PCAL(10, {owner: {type: 'hero'}}) / 10 + ',' + PCAL(10, null) / 10);
   ok(r === '1.1,1,1', 'Perfect Calibration +10% for defences only: ' + r);
+  r = await p.evaluate(() => { const o = {}; const keep = save.nodes;
+    G.flash = 0; G.heroCd = 0; G.echoT = 0; G.towers = G.towers.filter(t => t.type !== 'hero'); const h = {type: 'hero', hero: 'iris', x: 480, y: 300, lvl: 5, hxp: 0, tiers: [0, 0], spent: 0, buf: {}, pops: 0}; computeStats(h); G.towers.push(h);
+    useHero(); for (let i = 0; i < 36; i++) update(1 / 30); o.flash = G.flash;
+    save.nodes = {h1: 3}; o.h1 = heroStartLvl(); save.nodes = {h1: 1, h5: 1}; o.h11 = heroStartLvl(); save.nodes = {h1: 3, h5: 1}; o.h31 = heroStartLvl(); save.nodes = {h1: 3, h5: 3}; o.h33 = heroStartLvl(); save.nodes = keep;
+    G = null; newGame(0, {mode: 'unf'}); closeModal(); o.unfLives = G.maxLives; for (const k in G.troops) G.troops[k] = 50; update(1 / 30); o.unfLS = Math.round((50 - Object.values(G.troops)[0]) * 30 * 100) / 100; return o; });
+  ok(r.flash > 4.5, 'review I1: echo does not shorten the first cast (flash ' + r.flash.toFixed(2) + ')');
+  ok(r.h1 === 5 && r.h11 === 5 && r.h31 === 7 && r.h33 === 9, 'review I2: Mentorship ranks still count with Hall of Fame: ' + [r.h1, r.h11, r.h31, r.h33]);
+  ok(r.unfLives === 1 && r.unfLS === 2, 'review I3: Last Stand is active in Unforgiving: ' + r.unfLS);
   r = await p.evaluate(() => { G = null; save.nodes = {}; persist(); const o = {sp: sigilsSpent(), cm: costMult(), hl: heroStartLvl(), tp: troopPow()}; newGame(3, {mode: 'delve'}); closeModal(); o.gold = G.gold; o.lives = G.lives; o.sw = G.secondWind; return o; });
   ok(r.sp === 0 && r.cm === 1 && r.hl === 1 && r.tp === 1 && r.gold === 750 && r.lives === 100 && r.sw === false, 'empty tree = baseline: ' + JSON.stringify(r));
   r = await p.evaluate(() => { G = null; save.nodes = {e1: 1, e2: 1, e3: 1, e4: 1, e5: 1, a1: 1, a3: 1, c1: 1, c2: 1, c3: 1, h1: 1, h3: 1, h5: 1}; const o = {cm: costMult(), tcd: troopCd({cd: 100}), tp: troopPow(), hl: heroStartLvl(), hab: heroAbCd({hero: 'marlo'}) / HEROES.marlo.ab.cd, sell: sellVal({spent: 1000})}; newGame(3, {mode: 'delve'}); closeModal(); o.gold = G.gold; o.lives = G.lives; return o; });
@@ -74,7 +82,7 @@ T.model = async () => {
 T.ui = async () => {
   let p = await load(390, 844, {e1:true, e2:true, zz:true});
   await p.evaluate(() => openTree()); await p.waitForTimeout(150);
-  let r = await p.evaluate(() => { const q = id => document.querySelector('#branches [data-n="' + id + '"]'); const pips = id => q(id).querySelectorAll('.pip.on').length + '/' + q(id).querySelectorAll('.pip').length; return {e1: pips('e1'), e3: pips('e3'), e1txt: q('e1').textContent, mast: document.querySelectorAll('#branches .node.mast').length, mlock: q('m_eco').classList.contains('lock'), head: document.querySelector('#tree .toprow').parentNode.textContent}; });
+  let r = await p.evaluate(() => { const q = id => document.querySelector('#branches [data-n="' + id + '"]'); const pips = id => q(id).querySelectorAll('.rpip.on').length + '/' + q(id).querySelectorAll('.rpip').length; return {e1: pips('e1'), e3: pips('e3'), e1txt: q('e1').textContent, mast: document.querySelectorAll('#branches .node.mast').length, mlock: q('m_eco').classList.contains('lock'), head: document.querySelector('#tree .toprow').parentNode.textContent}; });
   ok(r.e1 === '1/3' && r.e3 === '0/3', 'RF1 pips show ranks: ' + r.e1 + ' ' + r.e3);
   ok(/Next:.*250/.test(r.e1txt) && /2/.test(r.e1txt), 'next rank text + cost shown: ' + r.e1txt.replace(/\s+/g, ' ').slice(0, 90));
   ok(r.mast === 4 && r.mlock, 'four Mastery cards, locked');

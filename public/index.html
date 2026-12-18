@@ -81,15 +81,16 @@ h2{margin:0;font-size:22px}
 .node .nd{color:var(--dim);font-size:12px;margin-top:3px}
 .node{min-height:48px}
 .node .nr{display:inline-flex;align-items:center;gap:8px;flex:none}
-.pips{display:inline-flex;gap:3px}
-.pip{display:block;flex:none;width:9px;height:9px;border-radius:2px;transform:rotate(45deg);border:1px solid var(--line);background:#0b0910}
-.pip.on{background:var(--bc);border-color:var(--bc)}
+.rpips{display:inline-flex;gap:5px;margin:0 3px}
+.rpip{display:block;flex:none;width:9px;height:9px;border-radius:2px;transform:rotate(45deg);border:1px solid var(--line);background:#0b0910}
+.rpip.on{background:var(--bc);border-color:var(--bc)}
 .node .nmax{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--bc)}
 .node .nx{font-size:12px;margin-top:4px;color:#cfc6dc}
 .node .nx.nb{color:var(--dim);font-style:italic}
 .node.mast{border-style:dashed;margin-top:18px}
 .node.mast.own{border-style:solid;border-color:var(--bc);background:linear-gradient(180deg,rgba(255,255,255,.05),var(--panel2))}
 .node.max{border-color:var(--bc)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #tree .toprow .btn{min-height:44px}
 .node.own{border-color:var(--bc);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.01))}
 
@@ -563,7 +564,7 @@ const TREE=[
   {id:'h5',n:'Hall of Fame',c:3,d:'Hero costs 40% less and deploys at level 5.'}]}
 ];
 const NODE={};TREE.forEach(b=>b.nodes.forEach((n,i)=>{n.b=b;n.i=i;NODE[n.id]=n}));
-const MASTERY={eco:['Motherlode','Every fifth wave pays double.'],ars:['Perfect Calibration','All defences deal 10% more damage.'],cmd:['Last Stand','Below 25% Core integrity, troops recharge twice as fast.'],lore:["Legend's Echo","Your hero's ability fires a second, half-strength time."]};
+const MASTERY={eco:['Motherlode','Every fifth wave pays double.'],ars:['Perfect Calibration','All defences deal 10% more damage.'],cmd:['Last Stand','Below 25% Core integrity (always in Unforgiving), troops recharge twice as fast.'],lore:["Legend's Echo","Your hero's ability fires a second, half-strength time."]};
 TREE.forEach(b=>{b.mastery={id:'m_'+b.id,n:MASTERY[b.id][0],d:MASTERY[b.id][1],c:8,mastery:true,b};NODE[b.mastery.id]=b.mastery});
 const RTXT={
  e1:['+150 starting gold on every map.','+250 starting gold on every map.','+400 starting gold on every map.'],
@@ -572,20 +573,20 @@ const RTXT={
  e4:['Sell defences for 85% instead of 70%.','Sell defences for 90%.','Sell defences for 95%.'],
  e5:['+25% gold from every shard you shatter.','+35% gold from every shard.','+50% gold from every shard.'],
  a1:['All defences attack 8% faster.','All defences attack 12% faster.','All defences attack 16% faster.'],
- a2:['Pick Sentries can crack Obsidian.','Pick Sentries also deal 10% more damage.','Pick Sentries also deal 20% more damage.'],
+ a2:['Pick Sentries can crack Obsidian.','Pick Sentries crack Obsidian and deal 10% more damage.','Pick Sentries crack Obsidian and deal 20% more damage.'],
  a3:['+10% range for all defences.','+14% range for all defences.','+18% range for all defences.'],
  a4:['Tier 3 and Apex upgrades cost 15% less.','Tier 3 and Apex upgrades cost 22% less.','Tier 3 and Apex upgrades cost 30% less.'],
  a5:['+1 pierce/chain for all attackers, +15% blast radius.','+1 pierce/chain, +25% blast radius.','+2 pierce/chain, +30% blast radius.'],
  c1:['Troop cooldowns 20% shorter.','Troop cooldowns 28% shorter.','Troop cooldowns 35% shorter.'],
  c2:['+25 Core integrity in Delve mode.','+40 Core integrity in Delve mode.','+60 Core integrity in Delve mode.'],
  c3:['Troops hit 50% harder.','Troops hit 75% harder.','Troops hit twice as hard.'],
- c4:['All troops start every map ready to deploy.','Troops are also instantly ready again every 10th wave.','Troops are instantly ready again every 5th wave.'],
- c5:['Once per map, a fatal breach leaves the Core at 1 instead and shields it for 3 seconds. Works in Unforgiving.','The shield lasts 5 seconds.','The shield lasts 7 seconds.'],
+ c4:['All troops start every map ready to deploy.','Troops start every map ready, and are instantly ready again every 10th wave.','Troops start every map ready, and are instantly ready again every 5th wave.'],
+ c5:['Once per map, a fatal breach leaves the Core at 1 instead and shields it for 3 seconds. Works in Unforgiving.','Once per map, a fatal breach leaves the Core at 1 instead and shields it for 5 seconds. Works in Unforgiving.','Once per map, a fatal breach leaves the Core at 1 instead and shields it for 7 seconds. Works in Unforgiving.'],
  h1:['Your hero deploys at level 3.','Your hero deploys at level 4.','Your hero deploys at level 5.'],
  h2:['Your hero earns 50% more XP.','Your hero earns 75% more XP.','Your hero earns double XP.'],
  h3:['Hero ability cooldown 30% shorter.','Hero ability cooldown 38% shorter.','Hero ability cooldown 45% shorter.'],
  h4:['Hero +1 damage and +15% range.','Hero +2 damage and +20% range.','Hero +3 damage and +25% range.'],
- h5:['Hero costs 40% less and deploys at level 5.','Hero costs 50% less and deploys at level 6.','Hero costs 60% less and deploys at level 7.']};
+ h5:['Hero costs 40% less and deploys 2 levels higher.','Hero costs 50% less and deploys 3 levels higher.','Hero costs 60% less and deploys 4 levels higher.']};
 const TREE_MAX=TREE.reduce((a,b)=>a+b.mastery.c+b.nodes.reduce((x,n)=>x+3*n.c+3,0),0);
 const nodeCost=(n,r)=>n.mastery?n.c:n.c+r-1;
 function canRank(n){const r=rk(n.id);if(n.mastery){if(r>=1)return false;if(!n.b.nodes.every(x=>rk(x.id)>=3))return false;return sigilsFree()>=n.c}if(r>=3)return false;if(n.i>0&&rk(n.b.nodes[n.i-1].id)<r+1)return false;return sigilsFree()>=nodeCost(n,r+1)}
@@ -1001,7 +1002,7 @@ const HEROES={
   unl:{3:'sturdier barricade',4:'Hold the Line ready (R)',7:'hammer blows stun',10:'spiked barricade wounds held shards'}}
 };
 const heroNeed=L=>Math.round(45*Math.pow(L,1.5));
-const heroStartLvl=()=>Math.max(1,rv('h5',[5,6,7]),rv('h1',[3,4,5]));
+const heroStartLvl=()=>Math.min(10,Math.max(1,rv('h1',[3,4,5]))+rv('h5',[2,3,4]));
 const heroCost=()=>Math.round(HEROES[save.hero].cost*costMult()*rv('h5',[.6,.5,.4],1)/5)*5;
 const heroAbCd=h=>HEROES[h.hero].ab.cd*rv('h3',[.7,.62,.55],1)*(rel('overtime')?.75:1);
 function heroStats(t){
@@ -1910,7 +1911,7 @@ function explode(x,y,radius,dmg,pierce,src,small){
 }
 function update(dt){
  G.time+=dt;if(G.shake>0)G.shake=Math.max(0,G.shake-dt*1.5);
- {const tdt=dt*(has('m_cmd')&&G.lives<G.maxLives*.25?2:1);for(const k in G.troops)if(G.troops[k]>0)G.troops[k]=Math.max(0,G.troops[k]-tdt)}if(G.echoT>0){G.echoT-=dt;if(G.echoT<=0){const eh=G.towers.find(t=>t.type==='hero');if(eh&&!G.over)heroAbility(eh,.5)}}
+ {const tdt=dt*(has('m_cmd')&&(G.unf||G.lives<G.maxLives*.25)?2:1);for(const k in G.troops)if(G.troops[k]>0)G.troops[k]=Math.max(0,G.troops[k]-tdt)}if(G.echoT>0){G.echoT-=dt;if(G.echoT<=0){const eh=G.towers.find(t=>t.type==='hero');if(eh&&eh.lvl>=4&&!G.over)heroAbility(eh,.5)}}
  if(G.rally>0)G.rally-=dt;if(G.inv>0)G.inv-=dt;
  if(G.flash>0)G.flash-=dt;if(G.banner){G.banner.t+=dt;if(G.banner.t>=G.banner.life)G.banner=null}if(G.flashFx>0)G.flashFx-=dt;if(G.heroCd>0)G.heroCd=Math.max(0,G.heroCd-dt);
  for(const d of G.delayed){d.t-=dt;if(d.t<=0){d.done=true;d.f()}}if(G.delayed.length)G.delayed=G.delayed.filter(d=>!d.done);
@@ -2634,10 +2635,10 @@ function heroAbility(h,k){
  if(h.hero==='marlo'){
   let best=null,bv=-1;for(const e of G.enemies){if(e.dead)continue;if(d2(h.x,h.y,e.x,e.y)>(h.s.range*2)**2)continue;const v=e.d/G.paths[e.path].len;if(v>bv){bv=v;best=e}}
   const x=best?best.x:h.x,y=best?best.y:h.y;explode(x,y,110,(6+h.lvl)*k,250,{stun:1.5*k,owner:h});fxRing(x,y,10,150,.7,'#fff2c0',true);G.shake=.7;toast('BIG BANG!','#ff9a3d');
- }else if(h.hero==='brann'){const b=h.bar;if(b){b.down=0;b.hp=h.s.barHp;b.inv=6*k;for(const e of G.enemies){if(e.dead||ET[e.t].boss||e.path!==b.pi)continue;if(d2(e.x,e.y,b.x,b.y)<140*140)e.d=Math.max(0,e.d-60)}fxRing(b.x,b.y,10,140,.6,'#ffcf5a',true)}toast('HOLD THE LINE!','#c8ccd8');sfx('slam')
+ }else if(h.hero==='brann'){const b=h.bar;if(b){b.down=0;b.hp=h.s.barHp;b.inv=Math.max(b.inv||0,6*k);for(const e of G.enemies){if(e.dead||ET[e.t].boss||e.path!==b.pi)continue;if(d2(e.x,e.y,b.x,b.y)<140*140)e.d=Math.max(0,e.d-60)}fxRing(b.x,b.y,10,140,.6,'#ffcf5a',true)}toast('HOLD THE LINE!','#c8ccd8');sfx('slam')
  }else if(h.hero==='sable'){sapperPlant(h,Math.round(12*k),true);fxRing(h.x,h.y,10,h.s.range,.6,'#ffcf5a',true);toast('MINEFIELD!','#c9d98a');sfx('build')
  }else{
-  G.flash=6*k;G.flashFx=.5;for(const e of G.enemies){if(e.dead)continue;if(ET[e.t].boss){if(bossCC(e,1.2*k))e.stun=Math.max(e.stun,1.2*k)}else if(!e.frost)e.frozen=Math.max(e.frozen,2.5*k*ccMul(e));e.mend=false}
+  G.flash=Math.max(G.flash||0,6*k);G.flashFx=.5;for(const e of G.enemies){if(e.dead)continue;if(ET[e.t].boss){if(bossCC(e,1.2*k))e.stun=Math.max(e.stun,1.2*k)}else if(!e.frost)e.frozen=k<1?e.frozen+2.5*k*ccMul(e):Math.max(e.frozen,2.5*ccMul(e));e.mend=false}
   sfx('freeze');toast('FLASHPOINT!','#9ff0ff');
  }
 }
@@ -2674,14 +2675,14 @@ function openTree(){
  TREE.forEach(br=>{const d=document.createElement('div');d.className='branch';d.style.setProperty('--bc',br.color);
   let h=`<h3>${br.name}</h3><div class="bd">${br.bd}</div>`;
   br.nodes.forEach(n=>{const r=rk(n.id),max=r>=3,avail=canRank(n),blocked=!max&&n.i>0&&rk(br.nodes[n.i-1].id)<r+1;
-   h+=`<button class="node ${max?'own max':r?'own':''} ${avail?'avail':''} ${blocked?'lock':''}" data-n="${n.id}" ${avail?'':'aria-disabled="true"'}><div class="nn"><span>${n.n}</span><span class="nr"><span class="pips" aria-label="Rank ${r} of 3">${[1,2,3].map(i=>`<i class="pip ${i<=r?'on':''}"></i>`).join('')}</span>${max?'<span class="nmax">Max</span>':sig(nodeCost(n,r+1))}</span></div><div class="nd">${RTXT[n.id][Math.max(0,r-1)]}</div>${r&&!max?`<div class="nx">Next: ${RTXT[n.id][r]}</div>`:''}${blocked?`<div class="nx nb">Needs ${br.nodes[n.i-1].n} at rank ${ROMAN[r+1]}</div>`:''}</button>`});
+   h+=`<button class="node ${max?'own max':r?'own':''} ${avail?'avail':''} ${blocked?'lock':''}" data-n="${n.id}" ${avail?'':'aria-disabled="true"'}><div class="nn"><span>${n.n}<span class="vh"> — rank ${r} of 3</span></span><span class="nr"><span class="rpips">${[1,2,3].map(i=>`<i class="rpip ${i<=r?'on':''}"></i>`).join('')}</span>${max?'<span class="nmax">Max</span>':sig(nodeCost(n,r+1))}</span></div><div class="nd">${RTXT[n.id][Math.max(0,r-1)]}</div>${r&&!max?`<div class="nx">Next: ${RTXT[n.id][r]}</div>`:''}${blocked?`<div class="nx nb">Needs ${br.nodes[n.i-1].n} at rank ${ROMAN[r+1]}</div>`:!max&&!avail?`<div class="nx nb">Need ${nodeCost(n,r+1)-sigilsFree()} more Sigil${nodeCost(n,r+1)-sigilsFree()===1?'':'s'}</div>`:''}</button>`});
   {const m=br.mastery,own=rk(m.id)>0,ready=br.nodes.every(x=>rk(x.id)>=3),avail=canRank(m);
    h+=`<button class="node mast ${own?'own max':''} ${avail?'avail':''} ${!own&&!ready?'lock':''}" data-n="${m.id}" ${avail?'':'aria-disabled="true"'}><div class="nn"><span>★ ${m.n}</span><span class="nr">${own?'<span class="nmax">Mastered</span>':sig(m.c)}</span></div><div class="nd">${m.d}</div>${!own&&!ready?'<div class="nx nb">Mastery — needs every ability above at rank III</div>':''}</button>`}
   d.innerHTML=h;box.append(d)});
 }
 
 $('branches').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;if(buyRank(NODE[b.dataset.n])){sfx('up');openTree()}});
-$('treeReset').addEventListener('click',e=>{const b=e.currentTarget;if(!sigilsSpent())return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to refund';setTimeout(()=>{if(b.dataset.arm==='1'){b.dataset.arm='';b.textContent='Refund all'}},3000);return}save.nodes={};persist();openTree()});
+$('treeReset').addEventListener('click',e=>{const b=e.currentTarget;if(!sigilsSpent())return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to refund';clearTimeout(b._t);b._t=setTimeout(()=>{if(b.dataset.arm==='1'){b.dataset.arm='';b.textContent='Refund all'}},3000);return}save.nodes={};persist();openTree()});
 $('treeBack').addEventListener('click',()=>openMenu());
 
 /* ---------------- loop ---------------- */
