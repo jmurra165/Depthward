@@ -520,7 +520,7 @@ function levelInfo(xp){let L=1;while(xp>=xpNeed(L)){xp-=xpNeed(L);L++}return{L,i
 const curLevel=()=>levelInfo(save.xp).L;
 const RANKS=['Tunnel Rat','Delver','Shaftwright','Seam Breaker','Deep Warden','Core Keeper','Abyss Marshal','Depthlord'];
 const rankOf=L=>RANKS[Math.min(RANKS.length-1,Math.floor((L-1)/2))];
-const has=id=>!!save.nodes[id];
+const rk=id=>{const v=save.nodes[id];return v===true?1:Math.max(0,Math.min(3,v|0))};const has=id=>rk(id)>0;const rv=(id,vals,none)=>{const r=rk(id);return r?vals[r-1]:(none===undefined?0:none)};
 
 /* ---------------- ability tree ---------------- */
 const TREE=[
@@ -550,8 +550,15 @@ const TREE=[
   {id:'h5',n:'Hall of Fame',c:3,d:'Hero costs 40% less and deploys at level 5.'}]}
 ];
 const NODE={};TREE.forEach(b=>b.nodes.forEach((n,i)=>{n.b=b;n.i=i;NODE[n.id]=n}));
+const MASTERY={eco:['Motherlode','Every fifth wave pays double.'],ars:['Perfect Calibration','All defences deal 10% more damage.'],cmd:['Last Stand','Below 25% Core integrity, troops recharge twice as fast.'],lore:["Legend's Echo","Your hero's ability fires a second, half-strength time."]};
+TREE.forEach(b=>{b.mastery={id:'m_'+b.id,n:MASTERY[b.id][0],d:MASTERY[b.id][1],c:8,mastery:true,b};NODE[b.mastery.id]=b.mastery});
+const TREE_MAX=TREE.reduce((a,b)=>a+b.mastery.c+b.nodes.reduce((x,n)=>x+3*n.c+3,0),0);
+const nodeCost=(n,r)=>n.mastery?n.c:n.c+r-1;
+function canRank(n){const r=rk(n.id);if(n.mastery){if(r>=1)return false;if(!n.b.nodes.every(x=>rk(x.id)>=3))return false;return sigilsFree()>=n.c}if(r>=3)return false;if(n.i>0&&rk(n.b.nodes[n.i-1].id)<r+1)return false;return sigilsFree()>=nodeCost(n,r+1)}
+function buyRank(n){if(!n||!canRank(n))return false;save.nodes[n.id]=rk(n.id)+1;persist();return true}
+const PCAL=(dmg,src)=>src&&src.owner&&src.owner.type&&src.owner.type!=='hero'&&has('m_ars')?dmg*1.1:dmg;
 function sigilsTotal(){return curLevel()-1+(save.bonus||0)+Object.keys(save.ach).length}
-function sigilsSpent(){let s=0;for(const k in save.nodes)if(save.nodes[k]&&NODE[k])s+=NODE[k].c;return s}
+function sigilsSpent(){let s=0;for(const k in save.nodes){const n=NODE[k];if(!n)continue;const r=n.mastery?Math.min(1,rk(k)):rk(k);for(let i=1;i<=r;i++)s+=nodeCost(n,i)}return s}
 const sigilsFree=()=>sigilsTotal()-sigilsSpent();
 /* ---------------- mine pressure: the mine pushes back against account power ---------------- */
 const PZN=['0','I','II','III','IV','V','VI'];
@@ -941,8 +948,8 @@ const TROOPS=[
  {id:'demo',n:'Charges',em:'🧨',key:'W',lvl:3,cd:30,d:'Demolition Crew: tap a tunnel to plant 4 charges. Each blasts a wide area.'},
  {id:'rally',n:'Rally',em:'📯',key:'E',lvl:6,cd:55,d:"Foreman's Rally: every defence attacks 60% faster for 8 seconds."}
 ];
-const troopCd=t=>t.cd*(has('c1')?.8:1)*(rel('overtime')?.75:1);
-const troopPow=()=>has('c3')?1.5:1;
+const troopCd=t=>t.cd*rv('c1',[.8,.72,.65],1)*(rel('overtime')?.75:1);
+const troopPow=()=>rv('c3',[1.5,1.75,2],1);
 
 /* ---------------- heroes ---------------- */
 const HEROES={
@@ -960,17 +967,17 @@ const HEROES={
   unl:{3:'sturdier barricade',4:'Hold the Line ready (R)',7:'hammer blows stun',10:'spiked barricade wounds held shards'}}
 };
 const heroNeed=L=>Math.round(45*Math.pow(L,1.5));
-const heroStartLvl=()=>has('h5')?5:has('h1')?3:1;
-const heroCost=()=>Math.round(HEROES[save.hero].cost*costMult()*(has('h5')?.6:1)/5)*5;
-const heroAbCd=h=>HEROES[h.hero].ab.cd*(has('h3')?.7:1)*(rel('overtime')?.75:1);
+const heroStartLvl=()=>Math.max(1,rv('h5',[5,6,7]),rv('h1',[3,4,5]));
+const heroCost=()=>Math.round(HEROES[save.hero].cost*costMult()*rv('h5',[.6,.5,.4],1)/5)*5;
+const heroAbCd=h=>HEROES[h.hero].ab.cd*rv('h3',[.7,.62,.55],1)*(rel('overtime')?.75:1);
 function heroStats(t){
  const L=t.lvl;let s;
  if(t.hero==='marlo')s={kind:'bomb',range:125+L*3,rate:1.1*Math.pow(.95,L-1),dmg:1+Math.floor(L/4),pierce:8+L*2,radius:30+L*2,speed:340,detect:L>=3,stun:L>=7?.4:0,cluster:L>=10?6:0};
  else if(t.hero==='brann')s={kind:'warden',range:100+L*3,rate:.9*Math.pow(.95,L-1),dmg:1+Math.floor(L/3),strikeR:48,barHp:30+L*12+(L>=3?20:0),regen:2+L*.5,stun:L>=7?.3:0,spikes:L>=10?1:0};
  else if(t.hero==='sable')s={kind:'sapper',range:110+L*3,rate:1.5*Math.pow(.95,L-1),dmg:2+Math.floor(L/2),radius:36+L*2+(L>=3?6:0),stun:L>=7?.5:0,mines:L>=10?2:1,maxMines:10+L};
  else s={kind:'chain',range:120+L*3,rate:Math.pow(.95,L-1),dmg:1+Math.floor(L/5),chains:3+Math.floor(L/2),jump:80,detect:true,reveal:true,strip:L>=6,aura:L>=8?.2:L>=3?.1:0};
- if(has('h4')){s.dmg+=1;s.range*=1.15}
- if(has('a1'))s.rate/=1.08;
+ if(has('h4')){s.dmg+=rk('h4');s.range*=rv('h4',[1.15,1.2,1.25])}
+ if(has('a1'))s.rate/=rv('a1',[1.08,1.12,1.16]);
  s.owner=t;return s;
 }
 
@@ -1418,8 +1425,8 @@ function newGame(mi,opts){
  const bg=document.createElement('canvas');bg.width=W*2;bg.height=H*2;renderBG(m,bg.getContext('2d'),2);
  try{const sm=document.createElement('canvas');sm.width=240;sm.height=150;sm.getContext('2d').drawImage(bg,0,0,240,150);$('stageBg').style.backgroundImage=`url(${sm.toDataURL('image/jpeg',.7)})`}catch(e){}
  const unf=R0?!!R0.unf:(daily||contract||rush||exp||endless)?false:opts.mode?opts.mode==='unf':save.mode==='unf';
- const lives=unf?1:M.glass?25:100+(has('c2')?25:0);
- G={map:m,mi,daily,contract,rush,depth,exp,endless,mutList:[],endlessL:{list:[]},mutSpd:1,isTut:!!opts.tutorial,M,goal:endless?Infinity:exp?exp.to:daily?(daily.goal||20):rush?15:m.goal,paidWave:0,paths:m.paths.map(mkPath),bg,lamps:bg._lamps||[],core:corePos(m),unf,gold:rush?2500:Math.round((750+(has('e1')?150:0))*(M.lean?.6:1)*(1-.05*Math.min(4,depth-1))),lives,maxLives:lives,
+ const lives=unf?1:M.glass?25:100+rv('c2',[25,40,60]);
+ G={map:m,mi,daily,contract,rush,depth,exp,endless,mutList:[],endlessL:{list:[]},mutSpd:1,isTut:!!opts.tutorial,M,goal:endless?Infinity:exp?exp.to:daily?(daily.goal||20):rush?15:m.goal,paidWave:0,paths:m.paths.map(mkPath),bg,lamps:bg._lamps||[],core:corePos(m),unf,gold:rush?2500:Math.round((750+rv('e1',[150,250,400]))*(M.lean?.6:1)*(1-.05*Math.min(4,depth-1))),lives,maxLives:lives,
   wave:0,inWave:false,spawnQ:[],wt:0,alt:0,time:0,enemies:[],towers:[],projs:[],fx:[],parts:[],carts:[],mines:[],
   sel:null,place:null,ghost:null,hover:null,speed:1,auto:false,autoT:0,paused:false,over:false,won:false,troopTarget:null,
   troops:{},rally:0,secondWind:has('c5'),xpGained:0,pops:0,eid:0,shake:0,bossHp:1,spd:1,leaked:0,delayed:[],flash:0,flashFx:0,heroCd:0,relics:[],drafts:0,mlv:{},golems:[],wells:[],gid:0};
@@ -1461,19 +1468,19 @@ function computeStats(t){
  const d=TD[t.type];const s=Object.assign({},d);
  for(let p=0;p<2;p++)for(let i=0;i<t.tiers[p];i++)d.up[p][i].f(s);
  if(s.kind!=='support'){
-  if(has('a1'))s.rate/=1.08;
-  if(has('a3')&&s.range<1000)s.range*=1.1;
-  if(has('a5')){if(s.kind==='proj'||s.kind==='bomb'||s.kind==='flame'||s.kind==='slam')s.pierce+=1;if(s.radius)s.radius*=1.15;if(s.chains)s.chains+=1}
-  if(t.type==='pick'&&has('a2'))s.armor=true;
+  if(has('a1'))s.rate/=rv('a1',[1.08,1.12,1.16]);
+  if(has('a3')&&s.range<1000)s.range*=rv('a3',[1.1,1.14,1.18]);
+  if(has('a5')){const pc=rv('a5',[1,1,2]);if(s.kind==='proj'||s.kind==='bomb'||s.kind==='flame'||s.kind==='slam')s.pierce+=pc;if(s.radius)s.radius*=rv('a5',[1.15,1.25,1.3]);if(s.chains)s.chains+=pc}
+  if(t.type==='pick'&&has('a2')){s.armor=true;s.dmg*=rv('a2',[1,1.1,1.2])}
  }
  applyRun(s,t.type);
  s.owner=t;t.s=s;
 }
-const costMult=()=>has('e2')?.92:1;
+const costMult=()=>rv('e2',[.92,.88,.84],1);
 const price=c=>Math.round(c*costMult()/5)*5;
-function upCost(t,p){const i=t.tiers[p];const u=TD[t.type].up[p][i];if(!u)return null;return Math.round(u.c*costMult()*(i>=2&&has('a4')?.85:1)*(rel('quarry')?.85:1)*mastCost(t.type)*(i===0&&mLevel(t.type)>=4?.5:1)/5)*5}
+function upCost(t,p){const i=t.tiers[p];const u=TD[t.type].up[p][i];if(!u)return null;return Math.round(u.c*costMult()*(i>=2?rv('a4',[.85,.78,.7],1):1)*(rel('quarry')?.85:1)*mastCost(t.type)*(i===0&&mLevel(t.type)>=4?.5:1)/5)*5}
 function upState(t,p){if(t.type==='hero')return'max';const next=t.tiers[p]+1;if(next>4)return'max';if(G&&G.M&&G.M.budget&&next>2)return'ban';if(next>=2&&t.tiers[1-p]>=2)return'cap';if(next===4&&curLevel()<APEX_LVL)return'lvl';return'ok'}
-const sellVal=t=>Math.floor(t.spent*(rel('scrap')?1:has('e4')?.85:.7));
+const sellVal=t=>Math.floor(t.spent*(rel('scrap')?1:rv('e4',[.85,.9,.95],.7)));
 const unlockedT=k=>curLevel()>=TD[k].lvl;
 const unlockedTr=t=>curLevel()>=t.lvl;
 
@@ -1545,7 +1552,7 @@ function mkEnemy(t,pi,d,mods){
 }
 function setType(e,t){const T=ET[t];e.t=t;e.hp=T.hp*(T.boss?G.bossHp:1)*(G.M.thick&&T.hp>=10?1.5:1);if(e.temp&&!T.boss)e.hp=t<=5?e.hp+e.temp:e.hp*(1+.5*e.temp);e.maxHp=e.hp;e.mendT=0}
 function pop(e){
- const T=ET[e.t];if(G.fx.length<260)G.fx.push({k:'crack',x:e.x,y:e.y,col:T.l,t:0,life:.28,r:T.r});G.gold+=T.cash*pzGold()*(has('e5')?1.25:1)*(G.M.lean?.7:1)*(e.t===GILD&&G.M.gold?2:1)*(rel('pockets')?1.15:1);G.pops++;save.stats.pops++;sfx(T.boss?'blast':'pop');
+ const T=ET[e.t];if(G.fx.length<260)G.fx.push({k:'crack',x:e.x,y:e.y,col:T.l,t:0,life:.28,r:T.r});G.gold+=T.cash*pzGold()*rv('e5',[1.25,1.35,1.5],1)*(G.M.lean?.7:1)*(e.t===GILD&&G.M.gold?2:1)*(rel('pockets')?1.15:1);G.pops++;save.stats.pops++;sfx(T.boss?'blast':'pop');
  if(e.t===7)award('worm');if(e.t===8)award('levi');if(e.t===HIVE)award('hive');if(e.t===MOTHER)award('mother');if(e.t===KING)award('king');if(T.boss)save.geodes+=e.t===KING?60:e.t===MOTHER?50:e.t===8?8:e.t===7?3:2;
  if(e.t===GILD){save.stats.gilded++;sfx('coin');fxText(e.x,e.y-10,'+'+T.cash*(G.M.gold?2:1),'#ffd84a');if(save.stats.gilded>=10)award('gild')}
  burst(e.x,e.y,T,T.boss?22:T.hp>1?9:3);
@@ -1566,6 +1573,7 @@ function hurt(e,dmg,type,src){
  if(e.tidal&&type!=='fire')dmg+=1;
  if(e.frozen>0&&e.brittle)dmg+=e.brittle;
  if(e.burn>0&&e.melt&&type!=='fire')dmg+=1;
+ dmg=PCAL(dmg,src);
  if(T.boss&&src&&src.bossMult)dmg*=src.bossMult;
  if(T.boss&&rel('giant'))dmg*=1.5;
  let pops=0;
@@ -1585,7 +1593,7 @@ function leak(e){
  e.dead=true;if(G.inv>0){fxRing(e.x,e.y,4,34,.3,'#6fe7ff',true);return}let v=leakValue(e);if(rel('adamant'))v=Math.ceil(v/2);sfx('leak');G.lives-=v;G.leaked+=v;G.shake=Math.max(G.shake,.5);
  fxText(G.core[0],G.core[1]-38,'-'+v,'#ff5a5a');fxRing(G.core[0],G.core[1],20,70,.5,'#ff5a5a');
  if(G.lives<=0){
-  if(G.secondWind){G.secondWind=false;G.lives=1;G.inv=3;toast('SECOND WIND — the Core holds by a thread!');fxRing(G.core[0],G.core[1],10,200,1,'#6fe7ff')}
+  if(G.secondWind){G.secondWind=false;G.lives=1;G.inv=rv('c5',[3,5,7],3);toast('SECOND WIND — the Core holds by a thread!');fxRing(G.core[0],G.core[1],10,200,1,'#6fe7ff')}
   else{G.lives=0;defeat()}
  }
 }
@@ -1595,6 +1603,7 @@ function startWave(){
  if(!G||G.over)return;
  const early=G.inWave;
  if(early&&G.wave-G.paidWave>=3){toast('Three waves are already in the tunnels');return}
+ {const fp=rv('c4',[0,10,5]);if(fp&&(G.wave+1)%fp===0){let any=false;for(const k in G.troops)if(G.troops[k]>0){G.troops[k]=0;any=true}if(any)toast('Field Promotion — troops ready!','#6fe7ff')}}
  G.wave++;G.autoT=0;
  if(G.depth>=6){const tw=G.towers.filter(t=>t.type!=='hero').sort((a,b)=>b.spent-a.spent).slice(0,2);for(const t of tw){t.jammed=5;fxText(t.x,t.y-24,'BURIED','#c9a27a');burstRaw(t.x,t.y,'#8a7a6a',8,90)}}
  if(G.endless&&G.wave>1&&G.wave%10===1)addMutation();
@@ -1613,7 +1622,7 @@ function startWave(){
 }
 function endWave(){
  G.inWave=false;let inc=0,xp=0;const waves=Math.max(1,G.wave-G.paidWave);save.geodes+=waves;
- for(let w=G.paidWave+1;w<=G.wave;w++){inc+=Math.round((130+w*8)*(has('e3')?1.25:1)*(G.pz?Math.max(PZ.goldMin,1-PZ.gold*G.pz*pzL(w)):1));xp+=Math.round((8+w*3)*(1+PZ.xp*(G.pz||0))*G.map.mult*(G.unf?2:1)*(G.daily?1.5:1)*(1+.25*((G.depth||1)-1)));for(const h of G.towers)if(h.type==='hero')heroXP(h,30+w*6)}
+ for(let w=G.paidWave+1;w<=G.wave;w++){inc+=Math.round((130+w*8)*rv('e3',[1.25,1.35,1.5],1)*(G.pz?Math.max(PZ.goldMin,1-PZ.gold*G.pz*pzL(w)):1))*(w%5===0&&has('m_eco')?2:1);xp+=Math.round((8+w*3)*(1+PZ.xp*(G.pz||0))*G.map.mult*(G.unf?2:1)*(G.daily?1.5:1)*(1+.25*((G.depth||1)-1)));for(const h of G.towers)if(h.type==='hero')heroXP(h,30+w*6)}
  let lan=0;for(const t of G.towers)if(t.s.income)lan+=t.s.income*waves;if(G.pz)lan=Math.round(lan*Math.max(PZ.goldMin,1-PZ.gold*G.pz*pzL(G.wave)));
  const reached=G.paidWave<G.goal&&G.wave>=G.goal;for(let w=G.paidWave+1;w<=G.wave;w++)if(w%5===0)G.drafts=(G.drafts||0)+1;G.paidWave=G.wave;
  if(rel('dividend'))inc+=Math.min(300,Math.floor((G.gold+inc+lan)*.1));
@@ -1867,7 +1876,7 @@ function explode(x,y,radius,dmg,pierce,src,small){
 }
 function update(dt){
  G.time+=dt;if(G.shake>0)G.shake=Math.max(0,G.shake-dt*1.5);
- for(const k in G.troops)if(G.troops[k]>0)G.troops[k]=Math.max(0,G.troops[k]-dt);
+ {const tdt=dt*(has('m_cmd')&&G.lives<G.maxLives*.25?2:1);for(const k in G.troops)if(G.troops[k]>0)G.troops[k]=Math.max(0,G.troops[k]-tdt)}if(G.echoT>0){G.echoT-=dt;if(G.echoT<=0){const eh=G.towers.find(t=>t.type==='hero');if(eh&&!G.over)heroAbility(eh,.5)}}
  if(G.rally>0)G.rally-=dt;if(G.inv>0)G.inv-=dt;
  if(G.flash>0)G.flash-=dt;if(G.banner){G.banner.t+=dt;if(G.banner.t>=G.banner.life)G.banner=null}if(G.flashFx>0)G.flashFx-=dt;if(G.heroCd>0)G.heroCd=Math.max(0,G.heroCd-dt);
  for(const d of G.delayed){d.t-=dt;if(d.t<=0){d.done=true;d.f()}}if(G.delayed.length)G.delayed=G.delayed.filter(d=>!d.done);
@@ -2013,7 +2022,7 @@ function render(){
  if(G.flashFx>0){c.fillStyle=`rgba(255,255,240,${G.flashFx*.7})`;c.fillRect(0,0,W,H)}
  if(G.tut){const T=TUT[G.tut.step];let mk=T&&T.mark;if(T&&T.markT){const pk=G.towers.find(t=>t.type==='pick');if(pk)mk=[pk.x,pk.y]}if(mk){const pr=22+Math.sin(time*5)*5;c.strokeStyle='#ffcf5a';c.lineWidth=3;c.beginPath();c.arc(mk[0],mk[1],pr,0,TAU);c.stroke();c.globalAlpha=.25;c.fillStyle='#ffcf5a';c.beginPath();c.arc(mk[0],mk[1],pr,0,TAU);c.fill();c.globalAlpha=1}}
  // ghost
- if(G.place&&G.ghost){const k=G.place,g=G.ghost,D=bdef(k),ok=canPlace(g.x,g.y)&&G.gold>=D.cost;let r=D.range*(k!=='hero'&&has('a3')&&D.range<1000?1.1:1);if(r>1000)r=0;
+ if(G.place&&G.ghost){const k=G.place,g=G.ghost,D=bdef(k),ok=canPlace(g.x,g.y)&&G.gold>=D.cost;let r=D.range*(k!=='hero'&&D.range<1000?rv('a3',[1.1,1.14,1.18],1):1);if(r>1000)r=0;
   c.fillStyle=ok?'rgba(125,255,155,.1)':'rgba(255,90,90,.12)';c.strokeStyle=ok?'rgba(125,255,155,.7)':'rgba(255,90,90,.8)';c.lineWidth=1.5;if(r){c.beginPath();c.arc(g.x,g.y,r,0,TAU);c.fill();c.stroke()}
   c.globalAlpha=.75;if(k==='hero')drawHero(c,save.hero,g.x,g.y,-Math.PI/2,0,0,time);else drawTower(c,k,g.x,g.y,-Math.PI/2,null,0,time);c.globalAlpha=1;
   if(lastPT!=='mouse'){c.font='800 12px system-ui,sans-serif';c.textAlign='center';c.fillStyle=ok?'#7dff9b':'#ff6a6a';c.strokeStyle='#000';c.lineWidth=3;const tx=ok?'TAP AGAIN TO BUILD':(G.gold<D.cost?'NEED GOLD':'BLOCKED');const ty=g.y>60?g.y-30:g.y+40;c.strokeText(tx,g.x,ty);c.fillText(tx,g.x,ty)}}
@@ -2343,7 +2352,7 @@ const CAMP=[
  {id:'scav',i:'💰',n:'Scavenge',d:'+350 gold next mine and 15 Geodes now.',f:x=>{x.carry=(x.carry||0)+350;save.geodes+=15}}
 ];
 let EXPOPTS=null;
-function startExpedition(){const lv=100+(has('c2')?25:0);save.exp={node:1,lives:lv,maxLives:lv,relics:[],carry:0,heroLvl:0,cache:0,seed:Math.floor(Math.random()*1e6),stage:'route'};persist();routeModal()}
+function startExpedition(){const lv=100+rv('c2',[25,40,60]);save.exp={node:1,lives:lv,maxLives:lv,relics:[],carry:0,heroLvl:0,cache:0,seed:Math.floor(Math.random()*1e6),stage:'route'};persist();routeModal()}
 function routeModal(){
  const x=save.exp;if(!x)return;const R=rng(x.seed+x.node*97);const [from,to]=EXP_WAVES[x.node-1];
  const hi=MAPS.findIndex(m=>m.id==='heart');const avail=MAPS.map((m,i)=>i).filter(i=>curLevel()>=MAPS[i].lvl&&i!==hi);
@@ -2581,10 +2590,22 @@ function achievements(){
 function checkWaveAch(){const w=G.wave;if(w>=10)award('w10');if(w>=30&&G.leaked===0&&!G.exp)award('flaw');if(w>=40)award('deep');if(w>=20&&!G.exp&&G.towers.filter(t=>t.type!=='hero').length<=5)award('mini');if(G.pops>=3000)award('crowd');if(save.stats.pops>=50000)award('storm');persist()}
 /* ---------------- hero runtime ---------------- */
 function heroXP(h,n){
- if(h.lvl>=10)return;h.hxp+=n*(has('h2')?1.5:1)*(rel('veteran')?1.5:1);let up=false;
+ if(h.lvl>=10)return;h.hxp+=n*rv('h2',[1.5,1.75,2],1)*(rel('veteran')?1.5:1);let up=false;
  while(h.lvl<10&&h.hxp>=heroNeed(h.lvl)){h.hxp-=heroNeed(h.lvl);h.lvl++;up=true}
  if(up){computeStats(h);fxRing(h.x,h.y,8,50,.6,'#ffcf5a');sfx('level');const H=HEROES[h.hero];const u=H.unl[h.lvl];
   toast(`${H.name} reached level ${h.lvl}${u?' — '+u:''}`,'#ffcf5a');if(h.lvl>=10){h.hxp=0;award('hero10')}if(G.sel===h)renderPanel()}
+}
+function heroAbility(h,k){
+ const H=HEROES[h.hero];
+ if(h.hero==='marlo'){
+  let best=null,bv=-1;for(const e of G.enemies){if(e.dead)continue;if(d2(h.x,h.y,e.x,e.y)>(h.s.range*2)**2)continue;const v=e.d/G.paths[e.path].len;if(v>bv){bv=v;best=e}}
+  const x=best?best.x:h.x,y=best?best.y:h.y;explode(x,y,110,(6+h.lvl)*k,250,{stun:1.5*k,owner:h});fxRing(x,y,10,150,.7,'#fff2c0',true);G.shake=.7;toast('BIG BANG!','#ff9a3d');
+ }else if(h.hero==='brann'){const b=h.bar;if(b){b.down=0;b.hp=h.s.barHp;b.inv=6*k;for(const e of G.enemies){if(e.dead||ET[e.t].boss||e.path!==b.pi)continue;if(d2(e.x,e.y,b.x,b.y)<140*140)e.d=Math.max(0,e.d-60)}fxRing(b.x,b.y,10,140,.6,'#ffcf5a',true)}toast('HOLD THE LINE!','#c8ccd8');sfx('slam')
+ }else if(h.hero==='sable'){sapperPlant(h,Math.round(12*k),true);fxRing(h.x,h.y,10,h.s.range,.6,'#ffcf5a',true);toast('MINEFIELD!','#c9d98a');sfx('build')
+ }else{
+  G.flash=6*k;G.flashFx=.5;for(const e of G.enemies){if(e.dead)continue;if(ET[e.t].boss){if(bossCC(e,1.2*k))e.stun=Math.max(e.stun,1.2*k)}else if(!e.frost)e.frozen=Math.max(e.frozen,2.5*k*ccMul(e));e.mend=false}
+  sfx('freeze');toast('FLASHPOINT!','#9ff0ff');
+ }
 }
 function useHero(){
  if(!G||G.over)return;const h=G.towers.find(t=>t.type==='hero');
@@ -2592,16 +2613,7 @@ function useHero(){
  const H=HEROES[h.hero];
  if(h.lvl<4){toast(`${H.ab.n} unlocks at hero level 4`);return}
  if(G.heroCd>0){toast(`${H.ab.n} recharging — ${Math.ceil(G.heroCd)}s`);return}
- G.heroCd=heroAbCd(h);
- if(h.hero==='marlo'){
-  let best=null,bv=-1;for(const e of G.enemies){if(e.dead)continue;if(d2(h.x,h.y,e.x,e.y)>(h.s.range*2)**2)continue;const v=e.d/G.paths[e.path].len;if(v>bv){bv=v;best=e}}
-  const x=best?best.x:h.x,y=best?best.y:h.y;explode(x,y,110,6+h.lvl,250,{stun:1.5,owner:h});fxRing(x,y,10,150,.7,'#fff2c0',true);G.shake=.7;toast('BIG BANG!','#ff9a3d');
- }else if(h.hero==='brann'){const b=h.bar;if(b){b.down=0;b.hp=h.s.barHp;b.inv=6;for(const e of G.enemies){if(e.dead||ET[e.t].boss||e.path!==b.pi)continue;if(d2(e.x,e.y,b.x,b.y)<140*140)e.d=Math.max(0,e.d-60)}fxRing(b.x,b.y,10,140,.6,'#ffcf5a',true)}toast('HOLD THE LINE!','#c8ccd8');sfx('slam')
- }else if(h.hero==='sable'){sapperPlant(h,12,true);fxRing(h.x,h.y,10,h.s.range,.6,'#ffcf5a',true);toast('MINEFIELD!','#c9d98a');sfx('build')
- }else{
-  G.flash=6;G.flashFx=.5;for(const e of G.enemies){if(e.dead)continue;if(ET[e.t].boss){if(bossCC(e,1.2))e.stun=Math.max(e.stun,1.2)}else if(!e.frost)e.frozen=Math.max(e.frozen,2.5*ccMul(e));e.mend=false}
-  sfx('freeze');toast('FLASHPOINT!','#9ff0ff');
- }
+ G.heroCd=heroAbCd(h);heroAbility(h,1);if(has('m_lore'))G.echoT=1;
  refreshTroops();
 }
 function refreshHeroBtn(b){
