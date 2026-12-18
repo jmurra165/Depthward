@@ -79,8 +79,20 @@ h2{margin:0;font-size:22px}
 .node.own+.node::before{background:var(--bc)}
 .node .nn{font-weight:800;display:flex;justify-content:space-between;gap:8px}
 .node .nd{color:var(--dim);font-size:12px;margin-top:3px}
+.node{min-height:48px}
+.node .nr{display:inline-flex;align-items:center;gap:8px;flex:none}
+.pips{display:inline-flex;gap:3px}
+.pip{display:block;flex:none;width:9px;height:9px;border-radius:2px;transform:rotate(45deg);border:1px solid var(--line);background:#0b0910}
+.pip.on{background:var(--bc);border-color:var(--bc)}
+.node .nmax{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--bc)}
+.node .nx{font-size:12px;margin-top:4px;color:#cfc6dc}
+.node .nx.nb{color:var(--dim);font-style:italic}
+.node.mast{border-style:dashed;margin-top:18px}
+.node.mast.own{border-style:solid;border-color:var(--bc);background:linear-gradient(180deg,rgba(255,255,255,.05),var(--panel2))}
+.node.max{border-color:var(--bc)}
+#tree .toprow .btn{min-height:44px}
 .node.own{border-color:var(--bc);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.01))}
-.node.own .nn::after{content:"✓";color:var(--bc)}
+
 .node.avail{border-color:#8a6cff;animation:pulse 1.6s infinite}
 .node.lock{opacity:.45}
 /* heroes / achievements */
@@ -445,9 +457,10 @@ div.up{cursor:default}
    <button class="btn" id="treeBack">← Back</button>
    <h2 class="grow">Ability Tree</h2>
    <span class="sig" style="font-size:18px"><span class="dot"></span><span id="tSig">0</span>&nbsp;Sigils</span>
+   <span id="tSpent" style="color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums"></span>
    <button class="btn" id="treeReset">Refund all</button>
   </div>
-  <p style="color:var(--dim);font-size:13px;margin:-4px 0 14px">Earn 1 Sigil every level, plus bonus Sigils for clearing maps. Each branch unlocks top to bottom. Refunds are free — re-spec for each map.</p>
+  <p style="color:var(--dim);font-size:13px;margin:-4px 0 14px">Earn 1 Sigil every level, plus bonus Sigils for clearing maps, dailies and achievements. Every ability has three ranks; each branch fills top to bottom, one rank at a time, and ends in a Mastery. Refunds are free — re-spec for each map.</p>
   <div class="branches" id="branches"></div>
  </div>
 </div>
@@ -552,6 +565,27 @@ const TREE=[
 const NODE={};TREE.forEach(b=>b.nodes.forEach((n,i)=>{n.b=b;n.i=i;NODE[n.id]=n}));
 const MASTERY={eco:['Motherlode','Every fifth wave pays double.'],ars:['Perfect Calibration','All defences deal 10% more damage.'],cmd:['Last Stand','Below 25% Core integrity, troops recharge twice as fast.'],lore:["Legend's Echo","Your hero's ability fires a second, half-strength time."]};
 TREE.forEach(b=>{b.mastery={id:'m_'+b.id,n:MASTERY[b.id][0],d:MASTERY[b.id][1],c:8,mastery:true,b};NODE[b.mastery.id]=b.mastery});
+const RTXT={
+ e1:['+150 starting gold on every map.','+250 starting gold on every map.','+400 starting gold on every map.'],
+ e2:['All defences and upgrades cost 8% less.','All defences and upgrades cost 12% less.','All defences and upgrades cost 16% less.'],
+ e3:['+25% end-of-wave payout.','+35% end-of-wave payout.','+50% end-of-wave payout.'],
+ e4:['Sell defences for 85% instead of 70%.','Sell defences for 90%.','Sell defences for 95%.'],
+ e5:['+25% gold from every shard you shatter.','+35% gold from every shard.','+50% gold from every shard.'],
+ a1:['All defences attack 8% faster.','All defences attack 12% faster.','All defences attack 16% faster.'],
+ a2:['Pick Sentries can crack Obsidian.','Pick Sentries also deal 10% more damage.','Pick Sentries also deal 20% more damage.'],
+ a3:['+10% range for all defences.','+14% range for all defences.','+18% range for all defences.'],
+ a4:['Tier 3 and Apex upgrades cost 15% less.','Tier 3 and Apex upgrades cost 22% less.','Tier 3 and Apex upgrades cost 30% less.'],
+ a5:['+1 pierce/chain for all attackers, +15% blast radius.','+1 pierce/chain, +25% blast radius.','+2 pierce/chain, +30% blast radius.'],
+ c1:['Troop cooldowns 20% shorter.','Troop cooldowns 28% shorter.','Troop cooldowns 35% shorter.'],
+ c2:['+25 Core integrity in Delve mode.','+40 Core integrity in Delve mode.','+60 Core integrity in Delve mode.'],
+ c3:['Troops hit 50% harder.','Troops hit 75% harder.','Troops hit twice as hard.'],
+ c4:['All troops start every map ready to deploy.','Troops are also instantly ready again every 10th wave.','Troops are instantly ready again every 5th wave.'],
+ c5:['Once per map, a fatal breach leaves the Core at 1 instead and shields it for 3 seconds. Works in Unforgiving.','The shield lasts 5 seconds.','The shield lasts 7 seconds.'],
+ h1:['Your hero deploys at level 3.','Your hero deploys at level 4.','Your hero deploys at level 5.'],
+ h2:['Your hero earns 50% more XP.','Your hero earns 75% more XP.','Your hero earns double XP.'],
+ h3:['Hero ability cooldown 30% shorter.','Hero ability cooldown 38% shorter.','Hero ability cooldown 45% shorter.'],
+ h4:['Hero +1 damage and +15% range.','Hero +2 damage and +20% range.','Hero +3 damage and +25% range.'],
+ h5:['Hero costs 40% less and deploys at level 5.','Hero costs 50% less and deploys at level 6.','Hero costs 60% less and deploys at level 7.']};
 const TREE_MAX=TREE.reduce((a,b)=>a+b.mastery.c+b.nodes.reduce((x,n)=>x+3*n.c+3,0),0);
 const nodeCost=(n,r)=>n.mastery?n.c:n.c+r-1;
 function canRank(n){const r=rk(n.id);if(n.mastery){if(r>=1)return false;if(!n.b.nodes.every(x=>rk(x.id)>=3))return false;return sigilsFree()>=n.c}if(r>=3)return false;if(n.i>0&&rk(n.b.nodes[n.i-1].id)<r+1)return false;return sigilsFree()>=nodeCost(n,r+1)}
@@ -2634,17 +2668,20 @@ function renderHeroPanel(t,p){
  const c2=$('pIcon').getContext('2d');c2.clearRect(0,0,88,88);c2.save();c2.scale(2,2);drawHero(c2,t.hero,22,22,-Math.PI/4,t.lvl,0,0);c2.restore();
 }$('bHow').addEventListener('click',()=>howToPlay(false));$('bGuide').addEventListener('click',fieldGuide);
 function openTree(){
- showScreen('tree');$('tSig').textContent=sigilsFree();
+ showScreen('tree');$('tSig').textContent=sigilsFree();$('tSpent').textContent=`${sigilsSpent()} / ${TREE_MAX} spent`;{const rb=$('treeReset');rb.textContent='Refund all';rb.dataset.arm=''}
+ const sig=c=>`<span class="sig" style="font-size:12px"><span class="dot"></span>${c}</span>`;
  const box=$('branches');box.innerHTML='';
  TREE.forEach(br=>{const d=document.createElement('div');d.className='branch';d.style.setProperty('--bc',br.color);
   let h=`<h3>${br.name}</h3><div class="bd">${br.bd}</div>`;
-  br.nodes.forEach((n,i)=>{const own=has(n.id);const prev=i===0||has(br.nodes[i-1].id);const avail=!own&&prev&&sigilsFree()>=n.c;
-   h+=`<button class="node ${own?'own':avail?'avail':(!prev?'lock':'')}" data-n="${n.id}"><div class="nn"><span>${n.n}</span><span class="sig" style="font-size:12px">${own?'':`<span class="dot"></span>${n.c}`}</span></div><div class="nd">${n.d}</div></button>`});
+  br.nodes.forEach(n=>{const r=rk(n.id),max=r>=3,avail=canRank(n),blocked=!max&&n.i>0&&rk(br.nodes[n.i-1].id)<r+1;
+   h+=`<button class="node ${max?'own max':r?'own':''} ${avail?'avail':''} ${blocked?'lock':''}" data-n="${n.id}" ${avail?'':'aria-disabled="true"'}><div class="nn"><span>${n.n}</span><span class="nr"><span class="pips" aria-label="Rank ${r} of 3">${[1,2,3].map(i=>`<i class="pip ${i<=r?'on':''}"></i>`).join('')}</span>${max?'<span class="nmax">Max</span>':sig(nodeCost(n,r+1))}</span></div><div class="nd">${RTXT[n.id][Math.max(0,r-1)]}</div>${r&&!max?`<div class="nx">Next: ${RTXT[n.id][r]}</div>`:''}${blocked?`<div class="nx nb">Needs ${br.nodes[n.i-1].n} at rank ${ROMAN[r+1]}</div>`:''}</button>`});
+  {const m=br.mastery,own=rk(m.id)>0,ready=br.nodes.every(x=>rk(x.id)>=3),avail=canRank(m);
+   h+=`<button class="node mast ${own?'own max':''} ${avail?'avail':''} ${!own&&!ready?'lock':''}" data-n="${m.id}" ${avail?'':'aria-disabled="true"'}><div class="nn"><span>★ ${m.n}</span><span class="nr">${own?'<span class="nmax">Mastered</span>':sig(m.c)}</span></div><div class="nd">${m.d}</div>${!own&&!ready?'<div class="nx nb">Mastery — needs every ability above at rank III</div>':''}</button>`}
   d.innerHTML=h;box.append(d)});
 }
-$('branches').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=NODE[b.dataset.n];if(has(n.id))return;
- const prev=n.i===0||has(n.b.nodes[n.i-1].id);if(!prev)return;if(sigilsFree()<n.c)return;save.nodes[n.id]=true;persist();openTree()});
-$('treeReset').addEventListener('click',()=>{save.nodes={};persist();openTree()});
+
+$('branches').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;if(buyRank(NODE[b.dataset.n])){sfx('up');openTree()}});
+$('treeReset').addEventListener('click',e=>{const b=e.currentTarget;if(!sigilsSpent())return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to refund';setTimeout(()=>{if(b.dataset.arm==='1'){b.dataset.arm='';b.textContent='Refund all'}},3000);return}save.nodes={};persist();openTree()});
 $('treeBack').addEventListener('click',()=>openMenu());
 
 /* ---------------- loop ---------------- */
